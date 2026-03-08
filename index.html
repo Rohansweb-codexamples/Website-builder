@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiteStream Ultra - Professional Web Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --sidebar-width: 320px;
+        }
+
+        body {
+            background-color: #f1f3f4;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* Editor Area */
+        #editor-container {
+            height: calc(100vh - 64px);
+            margin-right: var(--sidebar-width);
+            overflow-y: auto;
+            padding: 40px 20px;
+            scroll-behavior: smooth;
+        }
+
+        .canvas {
+            background: white;
+            min-height: 100%;
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Section Styling */
+        .site-section {
+            position: relative;
+            padding: 40px 60px;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .site-section:hover {
+            border: 2px solid var(--primary);
+        }
+
+        .section-controls {
+            position: absolute;
+            left: -60px;
+            top: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            background: white;
+            padding: 6px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 40;
+        }
+
+        .site-section:hover .section-controls {
+            display: flex;
+        }
+
+        .control-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: background 0.2s;
+            color: #5f6368;
+            cursor: pointer;
+        }
+
+        .control-btn:hover {
+            background: #f1f3f4;
+            color: var(--primary);
+        }
+
+        /* Sidebar & Tabs */
+        .sidebar {
+            width: var(--sidebar-width);
+            position: fixed;
+            right: 0;
+            top: 64px;
+            bottom: 0;
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        .img-placeholder, .embed-placeholder {
+            background: #f8f9fa;
+            border: 2px dashed #dadce0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            min-height: 200px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            text-align: center;
+        }
+
+        .img-placeholder:hover, .embed-placeholder:hover {
+            border-color: var(--primary);
+        }
+
+        [contenteditable]:focus {
+            outline: 2px solid var(--primary);
+            background: rgba(99, 102, 241, 0.03);
+            border-radius: 4px;
+        }
+
+        /* Custom Components */
+        .site-button {
+            display: inline-block;
+            padding: 12px 24px;
+            background: var(--primary);
+            color: white !important;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .site-button:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Floating Link Editor */
+        #link-editor {
+            display: none;
+            position: fixed;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 1px solid #eee;
+            z-index: 200;
+            width: 280px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Media Library */
+        .media-grid {
+            display: grid;
+            grid-template-cols: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .media-item {
+            aspect-ratio: 1;
+            background: #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .media-item:hover { border-color: var(--primary); }
+
+        /* Themes */
+        .theme-classic .canvas { font-family: 'Georgia', serif; }
+        .theme-modern .canvas { font-family: 'Inter', sans-serif; }
+        .theme-dark .canvas { background: #121212; color: #e0e0e0; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="h-16 bg-white border-b flex items-center justify-between px-6 z-50 sticky top-0 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-indigo-600 flex items-center justify-center text-white rounded-xl shadow-lg">
+                <i class="fas fa-rocket"></i>
+            </div>
+            <div>
+                <input id="site-name" type="text" value="mysite" class="font-bold text-gray-700 focus:outline-none bg-transparent" oninput="updateUrlPreview()">
+                <p id="public-url-display" class="text-[10px] text-gray-400 font-mono">/usersite/Public=true/mysite/</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <button onclick="undo()" class="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full text-gray-600"><i class="fas fa-undo"></i></button>
+            <button onclick="redo()" class="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full text-gray-600"><i class="fas fa-redo"></i></button>
+            <div class="h-8 w-px bg-gray-200 mx-1"></div>
+            <button onclick="previewSite()" class="px-5 py-2 hover:bg-gray-100 rounded-lg text-sm font-semibold text-gray-600">Preview</button>
+            <button onclick="showPublish()" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-bold shadow-md transition-all">Publish Live</button>
+        </div>
+    </nav>
+
+    <!-- Link Editor Popup -->
+    <div id="link-editor">
+        <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Target URL</label>
+        <input type="text" id="link-url-input" class="w-full p-2 border rounded mb-3 text-sm" placeholder="https://...">
+        <div class="flex justify-end gap-2">
+            <button onclick="closeLinkEditor()" class="text-xs font-bold text-gray-400">Cancel</button>
+            <button onclick="applyLink()" class="text-xs font-bold text-indigo-600">Apply Link</button>
+        </div>
+    </div>
+
+    <!-- Image Upload Modal -->
+    <div id="image-modal" class="modal-overlay">
+        <div class="bg-white p-8 rounded-2xl max-w-lg w-full shadow-2xl m-4">
+            <h3 class="text-xl font-bold mb-4">Select or Upload Image</h3>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Upload from Device</label>
+                <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+                <button onclick="document.getElementById('image-upload').click()" class="w-full py-10 border-2 border-dashed border-gray-200 rounded-xl hover:bg-gray-50 text-gray-400">
+                    <i class="fas fa-cloud-upload-alt text-3xl mb-2"></i>
+                    <p>Click to upload image</p>
+                </button>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Or Paste URL</label>
+                <div class="flex gap-2">
+                    <input type="text" id="image-url-input" class="flex-1 p-2 border rounded-lg" placeholder="https://...">
+                    <button onclick="applyImageUrl()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Add</button>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-4 border-t">
+                <button onclick="closeImageModal()" class="px-6 py-2 text-gray-400 font-bold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex">
+        <!-- Editor Viewport -->
+        <div id="editor-container">
+            <div id="canvas" class="canvas theme-modern">
+                <!-- Sample Content -->
+                <div class="site-section bg-white py-8 border-b border-gray-100">
+                    <div class="flex justify-between items-center">
+                        <div class="text-2xl font-black text-indigo-600" contenteditable="true">MYSITE</div>
+                        <nav class="flex gap-6 text-sm font-bold text-gray-800" contenteditable="true">
+                            <a href="#" class="hover:text-indigo-600">Home</a>
+                            <a href="#" class="hover:text-indigo-600">Gallery</a>
+                            <a href="#" class="site-button py-2 px-6" onclick="editLink(event)">Join Us</a>
+                        </nav>
+                    </div>
+                    <div class="section-controls">
+                        <button onclick="deleteSection(this)" class="control-btn text-red-500"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+
+                <div class="site-section py-24 text-center">
+                    <h1 contenteditable="true" class="text-5xl font-black mb-6">Welcome to My Public Site</h1>
+                    <p contenteditable="true" class="text-lg text-gray-500 mb-10 max-w-xl mx-auto">Upload your own images and set custom links to make this site truly yours.</p>
+                    <div class="img-placeholder max-w-2xl mx-auto h-64" onclick="openImageModal(this)">
+                        <div class="text-gray-400">
+                            <i class="fas fa-image text-4xl mb-3"></i>
+                            <p class="font-bold">Add Header Image</p>
+                        </div>
+                    </div>
+                    <div class="section-controls">
+                        <button onclick="changeBg(this)" class="control-btn"><i class="fas fa-palette"></i></button>
+                        <button onclick="moveSection(this, 'down')" class="control-btn"><i class="fas fa-chevron-down"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="flex border-b text-xs font-bold uppercase tracking-widest bg-gray-50">
+                <button onclick="switchTab('insert')" id="btn-insert" class="flex-1 py-4 text-indigo-600 border-b-2 border-indigo-600">Insert</button>
+                <button onclick="switchTab('themes')" id="btn-themes" class="flex-1 py-4 text-gray-400">Settings</button>
+            </div>
+
+            <div id="tab-insert" class="p-5 overflow-y-auto flex-1">
+                <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Add Elements</h3>
+                <div class="grid grid-cols-2 gap-3 mb-8">
+                    <button onclick="addBlock('text')" class="block-preset p-4 border rounded-xl hover:shadow-md transition-all text-center group">
+                        <i class="fas fa-align-center text-blue-500 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-gray-600">Text Bar</p>
+                    </button>
+                    <button onclick="addBlock('image')" class="block-preset p-4 border rounded-xl hover:shadow-md transition-all text-center group">
+                        <i class="fas fa-upload text-emerald-500 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-gray-600">Image Upload</p>
+                    </button>
+                    <button onclick="addBlock('button')" class="block-preset p-4 border rounded-xl hover:shadow-md transition-all text-center group">
+                        <i class="fas fa-link text-orange-500 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-gray-600">Link Joint</p>
+                    </button>
+                    <button onclick="addBlock('embed')" class="block-preset p-4 border rounded-xl hover:shadow-md transition-all text-center group">
+                        <i class="fas fa-code text-indigo-500 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-gray-600">Embed</p>
+                    </button>
+                </div>
+
+                <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                    <h4 class="text-xs font-bold text-indigo-900 mb-2 flex items-center gap-2">
+                        <i class="fas fa-globe"></i> Public Link Settings
+                    </h4>
+                    <p class="text-[10px] text-indigo-700 mb-3">Your site is set to Public. Anyone with this link can view it.</p>
+                    <div class="bg-white p-2 rounded border border-indigo-200 text-[10px] font-mono break-all" id="sidebar-url-preview">
+                        /usersite/Public=true/mysite/
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-themes" class="hidden p-6 space-y-5">
+                <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Site Appearance</h3>
+                <div onclick="setTheme('theme-modern', event)" class="cursor-pointer border-2 border-indigo-500 p-4 rounded-xl bg-white mb-3">
+                    <p class="font-bold">Modern</p>
+                </div>
+                <div onclick="setTheme('theme-dark', event)" class="cursor-pointer border p-4 rounded-xl bg-slate-900 text-white">
+                    <p class="font-bold">Dark Mode</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Final Publish Screen -->
+    <div id="publish-modal" class="modal-overlay">
+        <div class="bg-white p-10 rounded-2xl max-w-2xl w-full shadow-2xl m-4 text-center">
+            <div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
+                <i class="fas fa-check"></i>
+            </div>
+            <h2 class="text-3xl font-black text-gray-800 mb-2">Successfully Published!</h2>
+            <p class="text-gray-500 mb-6">Your website is now live at the address below:</p>
+            
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 font-mono text-indigo-600 mb-8 flex items-center justify-between">
+                <span id="final-url">/usersite/Public=true/mysite/</span>
+                <button onclick="copyLink()" class="text-xs font-bold text-gray-400 hover:text-indigo-600 uppercase">Copy</button>
+            </div>
+
+            <div class="flex justify-center gap-4">
+                <button onclick="closeModal()" class="px-8 py-3 font-bold text-gray-500 hover:bg-gray-100 rounded-xl">Back to Editor</button>
+                <button onclick="downloadHtml()" class="px-8 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-lg">Download index.html</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const linkEditor = document.getElementById('link-editor');
+        const imageModal = document.getElementById('image-modal');
+        let currentTarget = null;
+        let history = [];
+        let historyStep = -1;
+
+        // --- Simulated Public URL Logic ---
+        function updateUrlPreview() {
+            const name = document.getElementById('site-name').value || 'mysite';
+            const url = `/usersite/Public=true/${name}/`;
+            document.getElementById('public-url-display').innerText = url;
+            document.getElementById('sidebar-url-preview').innerText = url;
+            document.getElementById('final-url').innerText = url;
+            saveToLocal();
+        }
+
+        // --- Image Upload Logic ---
+        function openImageModal(target) {
+            currentTarget = target;
+            imageModal.style.display = 'flex';
+        }
+
+        function closeImageModal() {
+            imageModal.style.display = 'none';
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    setImage(event.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function applyImageUrl() {
+            const url = document.getElementById('image-url-input').value;
+            if (url) setImage(url);
+        }
+
+        function setImage(src) {
+            if (currentTarget) {
+                currentTarget.innerHTML = `<img src="${src}" class="w-full h-auto rounded-xl shadow-lg" onerror="this.src='https://via.placeholder.com/800x400?text=Error+Loading+Image'">`;
+                currentTarget.classList.remove('img-placeholder');
+                closeImageModal();
+                saveState();
+            }
+        }
+
+        // --- Editor Core ---
+        function addBlock(type) {
+            const section = document.createElement('div');
+            section.className = 'site-section';
+            
+            let content = '';
+            switch(type) {
+                case 'text':
+                    content = `<div class="max-w-2xl mx-auto p-4 bg-gray-50 rounded-xl text-center" contenteditable="true"><p>Your custom text bar message here...</p></div>`;
+                    break;
+                case 'image':
+                    content = `<div class="img-placeholder w-full h-64" onclick="openImageModal(this)"><p>Click to Upload Image</p></div>`;
+                    break;
+                case 'button':
+                    content = `<div class="text-center py-6"><span contenteditable="true" class="site-button" onclick="editLink(event)">My Link Joint</span></div>`;
+                    break;
+                case 'embed':
+                    content = `<div class="embed-placeholder" onclick="promptEmbed(this)"><p>Click to Embed Code</p></div>`;
+                    break;
+            }
+
+            section.innerHTML = `${content}
+                <div class="section-controls">
+                    <button onclick="changeBg(this)" class="control-btn"><i class="fas fa-palette"></i></button>
+                    <button onclick="moveSection(this, 'up')" class="control-btn"><i class="fas fa-chevron-up"></i></button>
+                    <button onclick="moveSection(this, 'down')" class="control-btn"><i class="fas fa-chevron-down"></i></button>
+                    <button onclick="deleteSection(this)" class="control-btn text-red-500"><i class="fas fa-trash"></i></button>
+                </div>`;
+
+            canvas.appendChild(section);
+            saveState();
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- Link Management ---
+        function editLink(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            currentTarget = e.target;
+            const rect = currentTarget.getBoundingClientRect();
+            linkEditor.style.top = `${rect.bottom + window.scrollY + 5}px`;
+            linkEditor.style.left = `${rect.left + window.scrollX}px`;
+            linkEditor.style.display = 'block';
+            document.getElementById('link-url-input').value = currentTarget.getAttribute('data-href') || '';
+        }
+
+        function applyLink() {
+            const url = document.getElementById('link-url-input').value;
+            if (currentTarget) {
+                currentTarget.setAttribute('data-href', url);
+                currentTarget.title = "Target: " + url;
+            }
+            closeLinkEditor();
+            saveState();
+        }
+
+        function closeLinkEditor() { linkEditor.style.display = 'none'; }
+
+        // --- Utilities ---
+        function saveState() {
+            historyStep++;
+            if (historyStep < history.length) history = history.slice(0, historyStep);
+            history.push({
+                content: canvas.innerHTML,
+                theme: canvas.className,
+                siteName: document.getElementById('site-name').value
+            });
+            saveToLocal();
+        }
+
+        function saveToLocal() {
+            const data = history[historyStep] || { content: canvas.innerHTML, theme: canvas.className, siteName: document.getElementById('site-name').value };
+            localStorage.setItem('sitestream_v3', JSON.stringify(data));
+        }
+
+        function loadFromLocal() {
+            const saved = localStorage.getItem('sitestream_v3');
+            if (saved) {
+                const data = JSON.parse(saved);
+                canvas.innerHTML = data.content;
+                canvas.className = data.theme;
+                document.getElementById('site-name').value = data.siteName || "mysite";
+                updateUrlPreview();
+            }
+        }
+
+        function deleteSection(btn) { btn.closest('.site-section').remove(); saveState(); }
+        
+        function moveSection(btn, dir) {
+            const section = btn.closest('.site-section');
+            if (dir === 'up' && section.previousElementSibling) section.parentNode.insertBefore(section, section.previousElementSibling);
+            if (dir === 'down' && section.nextElementSibling) section.parentNode.insertBefore(section.nextElementSibling, section);
+            saveState();
+        }
+
+        function changeBg(btn) {
+            const section = btn.closest('.site-section');
+            const bg = section.style.backgroundColor;
+            section.style.backgroundColor = bg === 'rgb(249, 250, 251)' ? 'white' : 'rgb(249, 250, 251)';
+            saveState();
+        }
+
+        function setTheme(t, e) {
+            canvas.className = `canvas ${t}`;
+            saveState();
+        }
+
+        function showPublish() {
+            document.getElementById('publish-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('publish-modal').style.display = 'none';
+        }
+
+        function copyLink() {
+            const link = document.getElementById('final-url').innerText;
+            const tempInput = document.createElement("input");
+            tempInput.value = link;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+        }
+
+        function downloadHtml() {
+            const clone = canvas.cloneNode(true);
+            clone.querySelectorAll('.section-controls').forEach(el => el.remove());
+            clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+            clone.querySelectorAll('[data-href]').forEach(el => {
+                el.href = el.getAttribute('data-href');
+                el.removeAttribute('data-href');
+            });
+
+            const htmlContent = `<!DOCTYPE html><html><head>
+                <meta charset="UTF-8"><title>${document.getElementById('site-name').value}</title>
+                <script src="https://cdn.tailwindcss.com"><\/script>
+                <style>body{display:flex;justify-content:center;background:#f0f2f5}.canvas{background:#fff;width:100%;max-width:1000px;min-height:100vh}.site-section{padding:60px 40px}.site-button{display:inline-block;padding:12px 24px;background:#6366f1;color:#fff;border-radius:6px;text-decoration:none}img{max-width:100%;height:auto;border-radius:12px}</style>
+                </head><body><div class="${clone.className}">${clone.innerHTML}</div></body></html>`;
+
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            a.click();
+        }
+
+        function undo() { if (historyStep > 0) { historyStep--; applyHistory(); } }
+        function redo() { if (historyStep < history.length - 1) { historyStep++; applyHistory(); } }
+        function applyHistory() {
+            const s = history[historyStep];
+            canvas.innerHTML = s.content;
+            canvas.className = s.theme;
+        }
+
+        loadFromLocal();
+        if (history.length === 0) saveState();
+    </script>
+</body>
+</html>
